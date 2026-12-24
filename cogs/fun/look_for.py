@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 from discord import app_commands
+from discord.ui.file_upload import FileUpload
 from discord.utils import MISSING
 
 from pymongo.mongo_client import MongoClient
@@ -21,15 +22,14 @@ class LookForCommand(commands.Cog):
 
 	@app_commands.command(name="look-for",
 		description="Создаёт пост в 🔍・поиск-тимы о поиске тиммейта")
-	@app_commands.describe(image="Баннер к посту")
 
-	async def look_for(self, ctx, image: discord.Attachment=None):
-		await ctx.response.send_modal(LFInfo(self.bot, image))
+	async def look_for(self, ctx):
+		await ctx.response.send_modal(LFInfo(self.bot))
 
 	@look_for.error
 	async def lf_error(self, ctx, error):
 		await handle_errors(ctx, error, [])
-	
+
 	@commands.command(name="look-for",
 		aliases=["lf","лук-фор","поиск-тимы","дщщл-ащк"],
 		usage="`/look-for [изображение для баннера] <название игры> <описание>`",
@@ -41,8 +41,8 @@ class LookForCommand(commands.Cog):
 class LookForView(discord.ui.View):
 	def __init__(self):
 		super().__init__(timeout=None)
-	
-	async def response(ctx, action):
+
+	async def response(ctx: discord.Interaction, action):
 		embed = ctx.message.embeds[0]
 		joined_users = embed.fields[1].value.split("\n")
 		declined_users = embed.fields[2].value.split("\n")
@@ -57,16 +57,16 @@ class LookForView(discord.ui.View):
 			opposite_users_list.remove(usr_ping)
 		embed.set_field_at(1, name=embed.fields[1].name, value="\n".join(joined_users))
 		embed.set_field_at(2, name=embed.fields[2].name, value="\n".join(declined_users))
-		await ctx.response.edit_message(embed=embed, attachments=[])
-	
+		await ctx.response.edit_message(embed=embed)
+
 	@discord.ui.button(label="Присоединиться", emoji=Emojis.check, custom_id="look-for:join")
 	async def join(self, ctx, button):
 		await LookForView.response(ctx, "join")
-	
+
 	@discord.ui.button(label="Отказаться", emoji=Emojis.cross, custom_id="look-for:decline")
 	async def decline(self, ctx: discord.Interaction, button: discord.ui.Button):
 		await LookForView.response(ctx, "decline")
-	
+
 	@discord.ui.button(label="Пингануть участников", emoji=Emojis.users, custom_id="look-for:ping-all")
 	async def ping_all(self, ctx: discord.Interaction, button: discord.ui.Button):
 		joined_users = ctx.message.embeds[0].fields[1].value.replace("\n", " ")
@@ -81,11 +81,10 @@ class LookForView(discord.ui.View):
 
 
 class LFInfo(discord.ui.Modal):
-	def __init__(self, bot, image):
+	def __init__(self, bot):
 		super().__init__(title="Детали поста")
 		self.custom_id="lf:details"
 		self.bot = bot
-		self.image = image
 
 	game = discord.ui.TextInput(
 		label="Игра",
@@ -98,10 +97,24 @@ class LFInfo(discord.ui.Modal):
 		placeholder="Ищу тиммейта для игры на сервере\nАйпи сервера `play.originrealms.com`, только лицензия",
 		max_length=1024
 	)
+	banner = discord.ui.Label(
+		text = "Баннер",
+		component=discord.ui.FileUpload(
+			max_values=1,
+			required=False
+		),
+		description="Прикрепленное изображение будет отображатся в посте"
+	)
 
 	async def on_submit(self, ctx: discord.Interaction):
 		embed = discord.Embed(title=f"{Emojis.spyglass} Ищу тиммейта для {self.game.value}", color=no_color)
-		if not self.image:
+		banner_file = MISSING
+		banner_url = None
+		if len(self.banner.component.values) >= 1:
+			banner_url = self.banner.component.values[0].url
+		if banner_url:
+			embed.set_image(url=banner_url)
+		else:
 			banners_count = {"minecraft": 3, "terraria": 2, "gartic": 0, "chess": 2, "checkers": 1, "tabletop": 0, "satisfactory": 2, "astroneer": 2}
 			games = {
 				"minecraft": ["майнкрафт", "mc", "кубы", "говнокрафт"],
@@ -114,23 +127,18 @@ class LFInfo(discord.ui.Modal):
 				"astroneer": ["астрониир"]
 			}
 			validated_game = validate(self.game.value, games)
-			if validated_game == None:
-				game_banner = MISSING
-			else:
-				game_banner = discord.File(f"assets/game_banners/{validated_game}{randint(0, banners_count[validated_game])}.png",
+			if validated_game != None:
+				banner_file = discord.File(f"assets/game_banners/{validated_game}{randint(0, banners_count[validated_game])}.png",
 				filename="banner.png")
 				embed.set_image(url="attachment://banner.png")
-		else:
-			game_banner = await self.image.to_file(filename=self.image.filename)
-			embed.set_image(url=f"attachment://{self.image.filename}")
+
 		embed.set_author(name=ctx.user.display_name, icon_url=ctx.user.display_avatar.url)
 		embed.add_field(name="Подробности", value=self.description.value, inline=False)
 		embed.add_field(name=f"{Emojis.check} Присоединились", value="")
 		embed.add_field(name=f"{Emojis.cross} Отклонили", value="")
-		#
+
 		LOOK_FOR_CHANNEL = await self.bot.fetch_channel(LOOK_FOR_CHANNEL_ID)
-		lf_msg = await LOOK_FOR_CHANNEL.send(embed=embed, view=LookForView(), file=game_banner)
+		lf_msg = await LOOK_FOR_CHANNEL.send(embed=embed, view=LookForView(), file=banner_file)
+		await lf_msg.create_thread(name=self.game.value)
 		db.insert_one({"_id": lf_msg.id, "author_id": ctx.user.id})
 		await ctx.response.send_message(f"{Emojis.check} Пост создан: {lf_msg.jump_url}", ephemeral=True)
-		await lf_msg.create_thread(name=self.game.value)
-	

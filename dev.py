@@ -8,7 +8,7 @@ from utils import update_mcmeta_info, LazyLayout, totag
 settings.GUILD = 1270326885544493076
 
 settings.CHAT_ID = 1270326886203133965
-settings.DMS_LOGS_GUILD_ID = 1204336106896752650 
+settings.DMS_LOGS_GUILD_ID = 1204336106896752650
 settings.BOT_COMMANDS_CHANNEL_ID = 1270326886203133967
 settings.CREATIONS_FORUM_ID = 1270351447116218408
 settings.HELP_FORUM_ID = 1270351345714597888
@@ -107,7 +107,7 @@ class AntBot(commands.Bot):
 		HelpCog.all_features.update({command.name: command.aliases for command in sorted(self.commands, key=lambda cmd: cmd.name)})
 		del HelpCog.all_features['debug']
 
-		
+
 		logger.info(f"User: {bot.user} (ID: {bot.user.id})")
 		try:
 			with open("assets/pfps/online.png", "rb") as file:

@@ -14,17 +14,17 @@ class StarterMessage(commands.Cog):
 
 	@commands.Cog.listener("on_thread_create")
 	async def new_help_post(self, trd):
-		if trd.parent_id == CREATIONS_FORUM_ID:
-			layout = LazyLayout(
-				ui.TextDisplay(	
-					f"## {Emojis.pin} Ознакомьтесь с правилами творчества!\n"
-					"Надеемся, что вы уже прочитали правила творчества "
-					"(https://discord.com/channels/914772142300749854/1142473873200267314/1142473873200267314). "
-					"Если вы хотите поменять картинку на обложке вашего поста, вы **можете это сделать**. Вы можете вставить прямую "
-					"ссылку на картинку или ссылку на тот сайт, что уже имеет картинку в своём эмбеде. Также не забывайте, что вы можете "
-					"закреплять сообщения в своей ветке, отреагировав с помощью эмодзи :pushpin:."
-				)
+		if trd.parent_id != CREATIONS_FORUM_ID: return
+		layout = LazyLayout(
+			ui.TextDisplay(
+				f"## {Emojis.pin} Ознакомьтесь с правилами творчества!\n"
+				"Надеемся, что вы уже прочитали правила творчества "
+				"(https://discord.com/channels/914772142300749854/1142473873200267314/1142473873200267314). "
+				"Если вы хотите поменять картинку на обложке вашего поста, вы **можете это сделать**. Вы можете вставить прямую "
+				"ссылку на картинку или ссылку на тот сайт, что уже имеет картинку в своём эмбеде. Также не забывайте, что вы можете "
+				"закреплять сообщения в своей ветке, отреагировав с помощью эмодзи :pushpin:."
 			)
+		)
 		for _ in range(10):
 			try:
 				await trd.send(view=layout)
@@ -38,11 +38,11 @@ class StarterMessage(commands.Cog):
 class BetterCallMastersButton(ui.Button):
 	def __init__(self):
 		super().__init__(
-			label="Позвать мастеров", 
-			emoji=Emojis.question_mark, 
+			label="Позвать мастеров",
+			emoji=Emojis.question_mark,
 			custom_id="starter_message:call_masters"
 		)
-	
+
 	async def callback(self, ctx: discord.Interaction):
 		post_author = await get_help_thread_author(ctx)
 
@@ -50,7 +50,7 @@ class BetterCallMastersButton(ui.Button):
 			raise Exception("No perms")
 		if datetime.now().timestamp() - ctx.message.created_at.timestamp() < timedelta(days=1).total_seconds():
 			raise Exception("Awaited not enough")
-		
+
 		mentions = []
 		if DATAPACKS_TAG in ctx.channel.applied_tags:
 			mentions.append(f"<@&{DATAPACK_MASTER_ROLE}>")
@@ -62,7 +62,7 @@ class BetterCallMastersButton(ui.Button):
 			mentions.append(f"<@&{PLUGIN_MASTER_ROLE}>")
 		if not mentions:
 			raise Exception("No massters")
-		
+
 		await ctx.channel.send(" ".join(mentions))
 		await ctx.response.edit_message(view=StarterMessageLayout(call_masters_disabled=True))
 
@@ -70,17 +70,17 @@ class BetterCallMastersButton(ui.Button):
 class ResolveButton(ui.Button):
 	def __init__(self):
 		super().__init__(
-			label="Проблема решена", 
-			emoji=Emojis.check, 
+			label="Проблема решена",
+			emoji=Emojis.check,
 			custom_id="starter_message:resolve"
 		)
-	
+
 	async def callback(self, ctx: discord.Interaction):
 		post_author = await get_help_thread_author(ctx)
-		
+
 		if ctx.user != post_author and not is_moderator(ctx.user):
 			raise Exception("No perms")
-		
+
 		await ctx.response.send_message(
 			view=LazyLayout(ui.TextDisplay(f"# {Emojis.check} Проблема решена!\n"
 				"### Любое новое сообщение или реакция снова откроет эту ветку.")
@@ -121,9 +121,9 @@ class StarterMessageLayout(ui.LayoutView):
 
 		@selectar.select(
 			custom_id="tickets:tags_select",
-			placeholder="Выбирете теги из списка", 
-			min_values=1, 
-			max_values=4, 
+			placeholder="Выбирете теги из списка",
+			min_values=1,
+			max_values=4,
 			options=[
 				SO(label="Датапаки", emoji=Emojis.deta_rack, value=str(DATAPACKS_TAG.id)),
 				SO(label="Ресурспаки", emoji=Emojis.resource_rack, value=str(RESOURCEPACKS_TAG.id)),
@@ -140,7 +140,7 @@ class StarterMessageLayout(ui.LayoutView):
 			post_author = await get_help_thread_author(ctx)
 			if ctx.user != post_author and not is_moderator(ctx.user):
 				raise Exception("No perms")
-			
+
 			tags_to_apply = tuple(totag(int(i)) for i in ctx.data["values"])
 			tags_to_remove = tuple(tag for tag in ctx.channel.applied_tags if tag != SOLVED_TAG)
 
@@ -165,4 +165,3 @@ class StarterMessageLayout(ui.LayoutView):
 				"msg": "Не обнаружено дп/рп тэгов в этом посте"
 			}
 		])
-

@@ -57,7 +57,7 @@ class AntBot(commands.Bot):
 		HelpCog.all_features.update({command.name: command.aliases for command in sorted(self.commands, key=lambda cmd: cmd.name)})
 		del HelpCog.all_features['debug']
 
-		
+
 		logger.info(f"User: {bot.user} (ID: {bot.user.id})")
 		try:
 			with open("assets/pfps/online.png", "rb") as file:

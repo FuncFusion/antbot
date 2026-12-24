@@ -1,14 +1,13 @@
 import discord
 from discord.ext import commands
 
-from settings import HELP_FORUM_ID, CREATIONS_FORUM_ID, LOOK_FOR_CHANNEL_ID
+from pymongo.mongo_client import MongoClient
 
-from utils.msg_utils import Emojis
-from utils.shortcuts import no_ping
-from utils.general import get_help_thread_author
+from settings import HELP_FORUM_ID, CREATIONS_FORUM_ID, LOOK_FOR_CHANNEL_ID, MONGO_URI
+from utils import Emojis, no_ping, get_help_thread_author
 
 pin_aliases = ["пин", "закреп", "закрепи", "закрепить", "закрепите", ":pushpin:", "pushpin", "📌", "📍", "<:pushpin:1270666437496799254>"]
-
+db = MongoClient(MONGO_URI).antbot.look_for
 
 class Pin(commands.Cog):
 	def __init__(self, bot):
@@ -21,23 +20,24 @@ class Pin(commands.Cog):
 			and reaction.emoji.name == "📌":
 			msg = await chnl.fetch_message(reaction.message_id)
 
-			post_author = None
+			post_author_id = None
 			if chnl.parent_id == HELP_FORUM_ID:
-				post_author = await get_help_thread_author(msg)
+				post_author_id = (await get_help_thread_author(msg)).id
+			elif chnl.parent_id == LOOK_FOR_CHANNEL_ID:
+				lookfor_post = db.find_one({"_id": chnl.id})
+				if lookfor_post: post_author_id = lookfor_post["author_id"]
 			else:
 				init_message  = await chnl.fetch_message(reaction.channel_id)
-				post_author = init_message.author
+				post_author_id = init_message.author.id
 
-			if reaction.member == post_author or chnl.permissions_for(reaction.member).manage_messages:
+			if reaction.member.id == post_author_id or chnl.permissions_for(reaction.member).manage_messages:
 				await msg.pin()
-			else:
-				pass
-	
+
 	@commands.Cog.listener("on_message")
 	async def message_pin(self, msg: discord.Message):
 		if isinstance(msg.channel, discord.Thread) and msg.channel.parent_id in (HELP_FORUM_ID, CREATIONS_FORUM_ID, LOOK_FOR_CHANNEL_ID) \
 		and not msg.author.bot:
-			
+
 			post_author = None
 			if msg.channel.parent_id == HELP_FORUM_ID:
 				post_author = await get_help_thread_author(msg)
@@ -52,6 +52,5 @@ class Pin(commands.Cog):
 						await replied_msg.pin()
 					await msg.delete()
 				except:
-					await msg.reply(f"{Emojis.exclamation_mark} Ответьте на сообщение которе хотите закрепить/открепить", 
+					await msg.reply(f"{Emojis.exclamation_mark} Ответьте на сообщение которе хотите закрепить/открепить",
 						allowed_mentions=no_ping, delete_after=5)
-

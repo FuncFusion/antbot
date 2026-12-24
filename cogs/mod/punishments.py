@@ -12,6 +12,9 @@ from utils import handle_errors, Emojis, no_ping, get_secs, LazyLayout
 from time import time
 
 
+recent_bans = {}
+
+
 def generate_stupid_reason():
     return choice([
         "Настолько жалок, что даже не достоин причины",
@@ -36,9 +39,10 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 		help="")
 	@commands.has_permissions(ban_members=True)
 	@app_commands.default_permissions(ban_members=True)
-	async def ban(self, ctx, user: discord.Member, reason: str=None):
-		reason = reason if reason != None else generate_stupid_reason()
+	async def ban(self, ctx: commands.Context, user: discord.Member, reason: str=None):
+		reason = reason if reason else generate_stupid_reason()
 		await user.ban(reason=reason)
+		recent_bans[user.id] = ctx.author.id
 		#
 		await ctx.reply(
 			view=LazyLayout(
@@ -48,7 +52,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 					f"**Причина**\n{reason}",
 					accessory=ui.Thumbnail(user.display_avatar.url)
 				)
-			), 
+			),
 			allowed_mentions=no_ping
 		)
 	@ban.error
@@ -63,7 +67,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 				"msg": "Э, не туда воюешь"
 			}
 		])
-	
+
 	@commands.hybrid_command(
 		aliases=["гтиат", "анбан", "разблокировать", "pardon", "разбанить", "пардон"],
 		description="**Модераторская команда.** Разбанивает указанного пользователя.",
@@ -77,10 +81,10 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 			view=LazyLayout(
 				ui.Section(
 					f"# {Emojis.ban} Разбан\n"
-					f"**Разабаненый участник**\n{user.name}({user.mention})",
+					f"**Разбаненый участник**\n{user.name}({user.mention})",
 					accessory=ui.Thumbnail(user.display_avatar.url)
 				)
-			), 
+			),
 			allowed_mentions=no_ping
 		)
 	@unban.error
@@ -95,7 +99,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 				"msg": "Этот пользователь не забанен"
 			}
 		])
-		
+
 	@commands.hybrid_command(
 		aliases=["ьгеу", "мут"],
 		description="**Модераторская команда.** Мутит указанного пользователя.",
@@ -117,7 +121,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 					f"**Причина**\n{reason}",
 					accessory=ui.Thumbnail(user.display_avatar.url)
 				)
-			), 
+			),
 			allowed_mentions=no_ping
 		)
 	@mute.error
@@ -152,7 +156,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 				"msg": "Недостаточно прав"
 			}
 		])
-	
+
 	@commands.hybrid_command(
 		aliases=["гтьгеу", "анмут", "размут", "открыть-рот"],
 		descripion="**Модератроская команда.** Снимает мут с указанного пользователя",
@@ -173,7 +177,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 					f"**Размученый участник**\n{member.mention}\n",
 					accessory=ui.Thumbnail(member.display_avatar.url)
 				)
-			), 
+			),
 			allowed_mentions=no_ping
 		)
 
@@ -198,7 +202,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 			}
 		])
 
-		
+
 	@commands.hybrid_command(
 		aliases=["лшсл", "кик", "изгнать"],
 		description="**Модераторская команда.** Кикает указанного пользователя.",
@@ -218,7 +222,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 					f"**Причина**\n{reason}",
 					accessory=ui.Thumbnail(user.display_avatar.url)
 				)
-			), 
+			),
 			allowed_mentions=no_ping
 		)
 
@@ -242,4 +246,3 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 				"msg": "Недостаточно прав"
 			}
 		])
-		
