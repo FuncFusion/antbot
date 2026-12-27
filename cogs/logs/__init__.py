@@ -125,10 +125,12 @@ class Logs(commands.Cog, name="no_help_logs"):
 
 	#dms
 	@commands.Cog.listener(name="on_message")
-	async def dms(self, msg):
-		true_channel = await self.bot.fetch_channel(msg.channel.id) # It also triggers by ephemeral msgs so
-		if isinstance(true_channel, discord.DMChannel):
-			dm_author_id = true_channel.recipient.id
+	async def dms(self, msg: discord.Message):
+		channel = msg.channel
+		if isinstance(channel, discord.DMChannel):
+			if not channel.recipient:
+				channel = await self.bot.fetch_channel(msg.channel.id)
+			dm_author_id = channel.recipient.id
 			dm_log_channel = await DB.DMs.get_channel(dm_author_id, self.bot)
 			await fake_send(msg.author, dm_log_channel, msg.content, msg.attachments, msg.embeds)
 

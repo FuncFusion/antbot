@@ -31,7 +31,7 @@ async def cache_message_author(author_id: int, message_ids: list[int]):
 	create_task(schedule_clear_cache(author_id=author_id, message_ids=message_ids))
 
 
-async def schedule_clear_cache(author_id: int, message_ids: int):
+async def schedule_clear_cache(author_id: int, message_ids: list[int]):
 	await sleep(360)
 
 	async with cache_lock:
@@ -40,7 +40,7 @@ async def schedule_clear_cache(author_id: int, message_ids: int):
 
 		key = str(author_id)
 		for id in message_ids:
-			cache[author_id].remove(id)
+			cache[key].remove(id)
 		if not cache[key]:
 			del cache[key]
 

@@ -38,12 +38,14 @@ class Pin(commands.Cog):
 		if isinstance(msg.channel, discord.Thread) and msg.channel.parent_id in (HELP_FORUM_ID, CREATIONS_FORUM_ID, LOOK_FOR_CHANNEL_ID) \
 		and not msg.author.bot:
 
+			if msg.content.strip().lower() not in pin_aliases:
+				return
+
 			post_author = None
 			if msg.channel.parent_id == HELP_FORUM_ID:
 				post_author = await get_help_thread_author(msg)
 
-			if (msg.author == msg.channel.owner or msg.author == post_author or msg.author.guild_permissions.manage_messages) and \
-				msg.content.strip().lower() in pin_aliases:
+			if (msg.author == msg.channel.owner or msg.author == post_author or msg.author.guild_permissions.manage_messages):
 				try:
 					replied_msg = await msg.channel.fetch_message(msg.reference.message_id)
 					if replied_msg.pinned:

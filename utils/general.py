@@ -16,8 +16,8 @@ unknown_error = ("Произошла непредвиденная ошибка, 
                  "<@536441049644793858> или <@567014541507035148>. Ошибка:\n`{}`")
 
 async def handle_errors(
-		ctx: Union[commands.Context, discord.Interaction], 
-		error: Exception, 
+		ctx: Union[commands.Context, discord.Interaction],
+		error: Exception,
 		errors: list
 	):
 
@@ -65,6 +65,6 @@ def totag(id):
 def is_moderator(user: discord.Member):
 	return user.guild_permissions.manage_messages
 
-async def get_help_thread_author(ctx: Union[discord.Interaction, discord.Message]):
+async def get_help_thread_author(ctx: discord.Interaction | discord.Message):
 	starter_msg = await ctx.channel.fetch_message(ctx.channel.id)
 	return await ctx.guild.fetch_member(int(starter_msg.components[0].content.split(">")[0].split("@")[-1]))

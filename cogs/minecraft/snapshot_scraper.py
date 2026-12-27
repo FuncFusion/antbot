@@ -37,7 +37,7 @@ class SnapshotScraper(commands.Cog):
 				headers={"User-Agent": "AntBot discord bot"}) as response:
 				data = await response.json()
 		latest_version_id = data["versions"][0]["id"]
-		# Formatting name
+
 		latest_version = latest_version_id\
 			.replace(".", "-")\
 			.replace("pre", "pre-release")\

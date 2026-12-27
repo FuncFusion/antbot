@@ -14,9 +14,6 @@ class AskToResolve(commands.Cog):
 			return
 		if msg.channel.parent_id != HELP_FORUM_ID:
 			return
-		post_author = await get_help_thread_author(msg)
-		if msg.author != post_author:
-			return
 		valid_strings = {
 			"решено": ["решил", "решила", "решили", "решилось"],
 			"спасибо": ["спс", "благодарю", "спасибки", "пасиб", "благодарствую", "благодарен"],
@@ -25,18 +22,21 @@ class AskToResolve(commands.Cog):
 		}
 		msg_words = msg.content.strip().lower().split()
 		if "не" not in msg.content.lower() and any(validate(word, valid_strings, 4) for word in msg_words):
+			post_author = await get_help_thread_author(msg)
+			if msg.author != post_author:
+				return
 			await self.ask_to_resolve_msg(msg)
-	
+
 	@commands.Cog.listener("on_raw_reaction_add")
 	async def ask_to_resolve_reaction(self, reaction):
+		if reaction.emoji.name != "check":
+			return
 		chnl = self.bot.get_channel(reaction.channel_id)
-		msg = await chnl.fetch_message(reaction.message_id)
 		if chnl.parent_id != HELP_FORUM_ID:
 			return
+		msg = await chnl.fetch_message(reaction.message_id)
 		post_author = await get_help_thread_author(msg)
 		if msg.author != post_author:
-			return
-		elif reaction.emoji.name != "check":
 			return
 		await self.ask_to_resolve_msg(msg)
 
@@ -45,7 +45,7 @@ class AskToResolve(commands.Cog):
 		if not first_msgs:
 			return
 		first_msg = first_msgs[0]
-		existing_ask_msgs = [msg async for msg in msg.channel.history() 
+		existing_ask_msgs = [msg async for msg in msg.channel.history()
 						if msg.author.bot and "если ваша проблема решена" in msg.content]
 		if len(existing_ask_msgs) < 2:
 			await first_msg.reply(f"{msg.author.mention}, если ваша проблема решена, нажмите на соответствующую кнопку у того сообщения. Если вы думаете, что будете ещё задавать связанные с этой темой вопросы в этой ветке, то можете пока не нажимать.")

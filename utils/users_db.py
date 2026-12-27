@@ -12,7 +12,8 @@ class DB:
 			if not user_doc:
 				await DB.add_user(user_id, bot)
 				user_doc = users_collection.find_one({"_id": user_id})
-			return await bot.fetch_channel(user_doc["dms_channel_id"])
+			assert user_doc
+			return bot.get_channel(user_doc["dms_channel_id"]) or await bot.fetch_channel(user_doc["dms_channel_id"])
 
 	async def add_user(id, bot):
 		id = int(id)
