@@ -109,6 +109,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 				reason = entry.reason
 				if entry.user.id == self.bot.user.id and member.id in recent_bans:
 					moderator = recent_bans[member.id]
+				break
 		ban_layout = LazyLayout(
 			ui.Section(
 				f"# {Emojis.ban} Участник забанен\n"
@@ -120,7 +121,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 		)
 		log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
 		await log_channel.send(view=ban_layout, allowed_mentions=no_ping)
-		del recent_bans[member.id]
+		recent_bans.pop(member.id, None)
 
 	#dms
 	@commands.Cog.listener(name="on_message")

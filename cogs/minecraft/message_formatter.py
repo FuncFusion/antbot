@@ -1,3 +1,4 @@
+import discord
 from discord.ext import commands
 
 import re
@@ -12,8 +13,8 @@ from utils.shortcuts import no_ping
 
 class MessageFormatter(commands.Cog):
 	@commands.Cog.listener("on_message")
-	async def formatter(self, msg):
-		if "```mcf\n" in msg.content or "```tree\n" in msg.content:
+	async def formatter(self, msg: discord.Message):
+		if "```mcf\n" in msg.content or "```tree\n" in msg.content and not msg.author.bot:
 			formatted = msg.content
 			code_blocks = re.findall(r"(```(tree|mcf)\n([^`]+)```)", msg.content)
 			for block in code_blocks:
@@ -21,6 +22,8 @@ class MessageFormatter(commands.Cog):
 					formatted = formatted.replace(block[0], generate_tree(block[2]))
 				else:
 					formatted = formatted.replace(block[0], f"```ansi\n{hl.highlight(block[2])}```")
+			if formatted == msg.content:
+				return
 			if msg.guild is None:
 				await msg.reply(formatted, allowed_mentions=no_ping)
 				return
