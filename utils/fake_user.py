@@ -1,13 +1,12 @@
 import discord
 from discord.utils import MISSING, _MissingSentinel
 
-from pymongo.mongo_client import MongoClient
 
-from settings import MONGO_URI
 from utils.shortcuts import no_ping
 from utils.invoked_messages_cache import cache_message_author
+from utils.database import mongo_client
 
-db = MongoClient(MONGO_URI).antbot.webhook_channels
+db = mongo_client.webhook_channels
 
 
 async def fake_send(user,
@@ -30,14 +29,14 @@ async def fake_send(user,
 		channel: discord.TextChannel|discord.ForumChannel|discord.VoiceChannel = channel.parent
 
 	user_copy_webhook = MISSING
-	if (doc:=db.find_one({"_id": channel.id})):
+	if (doc:=await db.find_one({"_id": channel.id})):
 		for wh in await channel.webhooks():
 			if wh.id == doc["webhook_id"]:
 				user_copy_webhook = wh
 				break
 	if not user_copy_webhook:
 		user_copy_webhook = await channel.create_webhook(name=".")
-		db.update_one(filter={"_id": channel.id}, update={"$set": {"webhook_id": user_copy_webhook.id}}, upsert=True)
+		await db.update_one(filter={"_id": channel.id}, update={"$set": {"webhook_id": user_copy_webhook.id}}, upsert=True)
 
 	messages = []
 	if isinstance(content, list):

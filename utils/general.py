@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 
 from typing import Union
+import traceback
 
 from settings import BOT_COMMANDS_CHANNEL_ID
 from utils.msg_utils import Emojis
@@ -16,7 +17,7 @@ unknown_error = ("Произошла непредвиденная ошибка, 
                  "<@536441049644793858> или <@567014541507035148>. Ошибка:\n`{}`")
 
 async def handle_errors(
-		ctx: Union[commands.Context, discord.Interaction],
+		ctx: commands.Context | discord.Interaction,
 		error: Exception,
 		errors: list
 	):
@@ -38,7 +39,7 @@ async def handle_errors(
 			curr_score += 1
 		if "contains" in case and case["contains"] in error_msg:
 			curr_score += 1
-		#
+
 		if curr_score >= case_cost:
 			await send(case["msg"])
 			break
@@ -56,6 +57,7 @@ async def handle_errors(
 		else:
 			await send(unknown_error.format(error))
 			print(error_msg)
+			print(traceback.format_exc())
 
 def totag(id):
 	tag = discord.ForumTag(name="manually created ForumTag")

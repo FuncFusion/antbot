@@ -209,7 +209,7 @@ class Hl:
 				token = token[1:]
 				comment_content = sub(r"^\s*#(#|>)?", "", token, flags=MULTILINE)
 				edited_content = comment_content[:]
-				if token[1] in "#>":
+				if len(token) > 1 and token[1] in "#>":
 					comment_type = "link-comment"
 				else:
 					comment_type = "comment"

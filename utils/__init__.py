@@ -1,3 +1,4 @@
+from utils.database import mongo_client
 from utils.fake_user import fake_send
 from utils.invoked_messages_cache import check_author_from_cache, cache_message_author
 from utils.general import handle_errors, totag, is_moderator, get_help_thread_author

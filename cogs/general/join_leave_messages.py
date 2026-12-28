@@ -58,9 +58,9 @@ class JoinAndLeaveMessage(commands.Cog):
 			"Привет, {0}! У тебя есть датапаки? 😏"
 		])
 		greeting_image = await generate_banner(member)
-		JOINS_CHANNEL = await self.bot.fetch_channel(JOINS_CHANNEL_ID)
+		JOINS_CHANNEL = await self.bot.getfetch_channel(JOINS_CHANNEL_ID)
 		await JOINS_CHANNEL.send(greeting_msg.format(member.mention), file=greeting_image)
-	
+
 	@commands.Cog.listener("on_raw_member_remove")
 	async def on_raw_member_remove(self, payload):
 		if payload.guild_id != GUILD:
@@ -76,5 +76,5 @@ class JoinAndLeaveMessage(commands.Cog):
 			"Эхх {0} ушёл"
 		])
 		leaving_image = await generate_banner(user)
-		LEAVES_CHANNEL = await self.bot.fetch_channel(LEAVES_CHANNEL_ID)
+		LEAVES_CHANNEL = await self.bot.getfetch_channel(LEAVES_CHANNEL_ID)
 		await LEAVES_CHANNEL.send(leaving_msg.format(user.mention), file=leaving_image)

@@ -1,7 +1,6 @@
 import settings
 import discord
 from discord.ext import commands
-import asyncio
 
 from cogs.admin import *
 from cogs.faqs import *
@@ -65,11 +64,6 @@ class AntBot(commands.Bot):
 		except:
 			logger.warn("pfp ratelimit")
 
-	async def getfetch_user(self, id: int):
-		return self.get_user(id) or await self.fetch_user(id)
-
-	async def getfetch_member(self, id: int, guild: discord.Guild):
-		return guild.get_member(id) or await guild.fetch_member(id)
 
 intents = discord.Intents.all()
 bot = AntBot(command_prefix="!", intents=intents)

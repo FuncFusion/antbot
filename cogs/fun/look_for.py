@@ -8,12 +8,9 @@ from pymongo.mongo_client import MongoClient
 from random import randint
 
 from settings import LOOK_FOR_CHANNEL_ID, MONGO_URI
-from utils.general import handle_errors
-from utils.msg_utils import Emojis
-from utils.shortcuts import no_color, no_ping
-from utils.validator import validate, is_valid_image
+from utils import handle_errors, Emojis, no_color, no_ping, validate, mongo_client
 
-db = MongoClient(MONGO_URI).antbot.look_for
+db = mongo_client.look_for
 
 
 class LookForCommand(commands.Cog):
@@ -70,7 +67,7 @@ class LookForView(discord.ui.View):
 	@discord.ui.button(label="Пингануть участников", emoji=Emojis.users, custom_id="look-for:ping-all")
 	async def ping_all(self, ctx: discord.Interaction, button: discord.ui.Button):
 		joined_users = ctx.message.embeds[0].fields[1].value.replace("\n", " ")
-		if ctx.user.id == db.find_one({"_id": ctx.message.id})["author_id"]:
+		if ctx.user.id == await db.find_one({"_id": ctx.message.id})["author_id"]:
 			if "<@" in joined_users:
 				await ctx.message.thread.send(f"{joined_users}, вас зовёт {ctx.user.mention}!")
 				await ctx.response.send_message("Участники пингануты", ephemeral=True)
@@ -137,8 +134,8 @@ class LFInfo(discord.ui.Modal):
 		embed.add_field(name=f"{Emojis.check} Присоединились", value="")
 		embed.add_field(name=f"{Emojis.cross} Отклонили", value="")
 
-		LOOK_FOR_CHANNEL = await self.bot.fetch_channel(LOOK_FOR_CHANNEL_ID)
+		LOOK_FOR_CHANNEL = await self.bot.getfetch_channel(LOOK_FOR_CHANNEL_ID)
 		lf_msg = await LOOK_FOR_CHANNEL.send(embed=embed, view=LookForView(), file=banner_file)
 		await lf_msg.create_thread(name=self.game.value)
-		db.insert_one({"_id": lf_msg.id, "author_id": ctx.user.id})
+		await db.insert_one({"_id": lf_msg.id, "author_id": ctx.user.id})
 		await ctx.response.send_message(f"{Emojis.check} Пост создан: {lf_msg.jump_url}", ephemeral=True)

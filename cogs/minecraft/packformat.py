@@ -1,20 +1,11 @@
 import discord
 from discord import app_commands
-from discord.ext import commands, tasks
+from discord.ext import commands
 
-from Levenshtein import distance
-from collections import OrderedDict as odict
-from json import dumps, loads
-from re import sub
-from pymongo import MongoClient
+from settings import HELP_FORUM_ID
+from utils import Emojis, get_minecraft_version, get_mcmeta_ver, handle_errors, no_color, no_ping, mongo_client
 
-from settings import MONGO_URI, HELP_FORUM_ID
-from utils import Emojis, get_minecraft_version
-from utils.packmcmeta import get_mcmeta_ver
-from utils.general import handle_errors
-from utils.shortcuts import no_color, no_ping
-
-db = MongoClient(MONGO_URI).antbot.misc
+db = mongo_client.misc
 offered_versions = (app_commands.Choice(name="Все", value="все"), app_commands.Choice(name="Последняя", value="последняя"))
 
 
@@ -24,15 +15,15 @@ class PackformatCommand(commands.Cog):
 
 	@commands.hybrid_command(aliases=["mcmetaformat",
 		"pack-format", "packmcmetaformat",
-		"pf", "пакформат", "пак-формат", 
-		"мсметаформат", "пакмсметаформат","пф", "зфслащкьфе", "за"], 
+		"pf", "пакформат", "пак-формат",
+		"мсметаформат", "пакмсметаформат","пф", "зфслащкьфе", "за"],
 		description="Выдаёт актуальные числа, которые соответствуют версиям в pack_format у дп и рп.",
 		usage="`/packformat [все|версия майна]`",
 		help="Если не вводить никаких аргументов, команда выдаст числа для последних нескольких версий игры. Если ввести определённую версию, выдаст именно для неё числа, если `все`, то выдаст числа на все релизные версии, а если `последняя`, то выдаст числа для последней версии/снапшота.\n### Пример:\n`/packformat 1.21`")
 	@app_commands.describe(version="Интересующая версия")
 
 	async def packformat(self, ctx: commands.Context, *, version: str=None):
-		versions = get_mcmeta_ver(requested_version="all")
+		versions = await get_mcmeta_ver(requested_version="all")
 		version = None if not version else version.replace(" ", ".")
 
 		if version is None and isinstance(ctx.channel, discord.Thread):
@@ -73,7 +64,7 @@ class PackformatCommand(commands.Cog):
 			embed.add_field(name=f"{Emojis.assets_open} Ресурспаки", value=versions_formatted_rp)
 			embed.set_footer(text="Больше инфы в факьюшке \"?pack mcmeta\"")
 		await ctx.reply(embed=embed, allowed_mentions=no_ping)
-	
+
 	@packformat.autocomplete(name="version")
 	async def file_autocomplete(self, ctx: discord.Interaction, curr: str):
 		return offered_versions

@@ -5,15 +5,13 @@ from discord.utils import MISSING
 
 from Levenshtein import distance
 from aiohttp import ClientSession
-from typing import List
 from io import BytesIO
-from pymongo import MongoClient
 
-from settings import MONGO_URI, GITHUB_HEADERS, LOGS_CHANNEL_ID, HELP_FORUM_ID
-from utils import generate_tree, handle_errors, no_ping, Emojis, get_minecraft_version
+from settings import GITHUB_HEADERS, HELP_FORUM_ID
+from utils import generate_tree, handle_errors, no_ping, Emojis, get_minecraft_version, mongo_client
 
-db = MongoClient(MONGO_URI).antbot.minecraft_data
-versions_pathes = MongoClient(MONGO_URI).antbot.versions_pathes
+db = mongo_client.minecraft_data
+versions_pathes = mongo_client.versions_pathes
 files = []
 latest_version = ""
 logs_channel = None
@@ -41,7 +39,7 @@ class FileCommand(commands.Cog):
 						matches.append(file)
 						break
 		return matches
-	
+
 	async def get_files_list(self, branches=("data", "assets")):
 		async with ClientSession(headers=GITHUB_HEADERS) as session:
 			current_files = []
@@ -51,7 +49,7 @@ class FileCommand(commands.Cog):
 						tree = await response.json()
 						tree = tree.get("tree", [])
 						current_files += [
-							item["path"] 
+							item["path"]
 							for item in tree if item["type"] == "blob"
 						]
 					else:
@@ -64,15 +62,15 @@ class FileCommand(commands.Cog):
 	@tasks.loop(minutes=6)
 	async def update_files_list(self):
 		global latest_version, files
-		if (newer_version:=db.find_one({"_id": "latest_known_snapshot"})["_"]) != latest_version:
-			if (latest_files := versions_pathes.find_one({"_id": newer_version.replace('.', '_')})):
+		if (newer_version:=(await db.find_one({"_id": "latest_known_snapshot"}))["_"]) != latest_version:
+			if (latest_files := await versions_pathes.find_one({"_id": newer_version.replace('.', '_')})):
 				files = latest_files["_"]
 			else:
 				try:
 					files = await self.get_files_list()
 					await self.update_versions_hashes(newer_version)
 					latest_version = newer_version
-					versions_pathes.insert_one({"_id": latest_version.replace('.', '_'), "_": files})
+					await versions_pathes.insert_one({"_id": latest_version.replace('.', '_'), "_": files})
 				except:pass
 
 	async def update_versions_hashes(self, newer_version=None):
@@ -100,14 +98,14 @@ class FileCommand(commands.Cog):
 				page += 1
 		if newer_version and not (newer_version.replace(".", "_") in versions_hashes["data"]):
 			raise Exception("Mcmeta not updated")
-		db.update_one({"_id": "versions_hashes"}, {"$set": {"_": versions_hashes}}, upsert=True)
+		await db.update_one({"_id": "versions_hashes"}, {"$set": {"_": versions_hashes}}, upsert=True)
 
 
 	@commands.hybrid_command(
-		aliases=["f", "asset", "mcasset", "файл", "ашду", "ассет", "эссет", "мсассет", "мсэссэт","фыыуе","ьсфыыуе"], 
+		aliases=["f", "asset", "mcasset", "файл", "ашду", "ассет", "эссет", "мсассет", "мсэссэт","фыыуе","ьсфыыуе"],
 		description="Скидывает файл с ванильного датапака/ресурспака.",
 		usage="`/file <путь/название интересующего файл>`",
-		help="Структура файлов обновляется в течении 6 минут сразу после выхода новой версии/снапшота. Слэш команда имеет автокомплит для файлов, что делает их поиск легче.\n### Пример:\n`/file colormap/grass`") 
+		help="Структура файлов обновляется в течении 6 минут сразу после выхода новой версии/снапшота. Слэш команда имеет автокомплит для файлов, что делает их поиск легче.\n### Пример:\n`/file colormap/grass`")
 	@app_commands.describe(path="Путь/название интересующего файла")
 
 	async def file(self, ctx: commands.Context, path: str, version: str=None):
@@ -123,25 +121,25 @@ class FileCommand(commands.Cog):
 
 		else:
 			version_for_mongo = version.replace(".", "_")
-			versions_hashes = db.find_one({"_id": "versions_hashes"})["_"]
+			versions_hashes = (await db.find_one({"_id": "versions_hashes"}))["_"]
 			if version_for_mongo not in versions_hashes["data"]:
 				raise Exception("Wrong version")
-			if (files_for_version:=versions_pathes.find_one({"_id": version_for_mongo})) != None:
+			if (files_for_version:=await versions_pathes.find_one({"_id": version_for_mongo})) != None:
 				current_files = files_for_version["_"]
 			else:
 				current_files = await self.get_files_list((
 					versions_hashes["data"][version_for_mongo],
 					versions_hashes["assets"][version_for_mongo]
 				))
-				versions_pathes.insert_one({"_id": version_for_mongo, "_": current_files})
+				await versions_pathes.insert_one({"_id": version_for_mongo, "_": current_files})
 		all_results = self.search_files(path, current_files)
 		path = all_results[0]
-		#
+
 		path_tree = ""
 		for idx, part in enumerate(path.split("/")):
 			path_tree += f"{' '*idx}{part}\n"
 		path_tree = generate_tree(path_tree)
-		#
+
 		branch = path.split("/")[0]
 		if version != "latest":
 			branch = versions_hashes[branch][version_for_mongo]
@@ -158,7 +156,7 @@ class FileCommand(commands.Cog):
 		)
 		await ctx.reply(view=layout, file=file, allowed_mentions=no_ping)
 
-	
+
 	@file.error
 	async def file_error(self, ctx, error):
 		await handle_errors(ctx, error, [
@@ -180,15 +178,15 @@ class FileCommand(commands.Cog):
 				"командой </file:1276634233221156957> для более удобного поиска"
 		}
 		])
-	
+
 	@file.autocomplete(name="path")
-	async def file_autocomplete(self, ctx: discord.Interaction, curr: str) -> List[app_commands.Choice[str]]:
+	async def file_autocomplete(self, ctx: discord.Interaction, curr: str) -> list[app_commands.Choice[str]]:
 		if (version:=ctx.namespace.version) != None:
 			version = version.replace('.', '_')
-			if (files_for_version:=versions_pathes.find_one({"_id": version})):
+			if (files_for_version:=await versions_pathes.find_one({"_id": version})):
 				current_files = files_for_version["_"]
 			else:
-				versions_hashes = db.find_one({"_id": "versions_hashes"})["_"]
+				versions_hashes = (await db.find_one({"_id": "versions_hashes"}))["_"]
 				if version not in versions_hashes["data"]:
 					current_files = files
 				else:
@@ -196,11 +194,11 @@ class FileCommand(commands.Cog):
 						versions_hashes["data"][version],
 						versions_hashes["assets"][version]
 					))
-					versions_pathes.insert_one({"_id": version, "_": current_files})
+					await versions_pathes.insert_one({"_id": version, "_": current_files})
 		else:
 			current_files = files
 		return [
-			app_commands.Choice(name=file[-100:], value=file[-100:]) 
+			app_commands.Choice(name=file[-100:], value=file[-100:])
 			for file in self.search_files(curr, current_files)
 		][:25]
 
@@ -208,8 +206,8 @@ class FileCommand(commands.Cog):
 class PreviewButton(ui.Button):
 	def __init__(self, file_url: str):
 		super().__init__(
-			label="Предпросмотр", 
-			emoji=Emojis.painting_variant_file, 
+			label="Предпросмотр",
+			emoji=Emojis.painting_variant_file,
 			custom_id="file:preview_button"
 		)
 		self.file_url = file_url
@@ -236,5 +234,3 @@ class FileLayout(ui.LayoutView):
 	def __init__(self, path: str="", file: discord.File=None, file_url: str=""):
 		super().__init__(timeout=None)
 		self.add_item(Cont(path, file, file_url))
-	
-	

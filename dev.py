@@ -57,7 +57,6 @@ from cogs.faqs import *
 from cogs.fun import *
 from cogs.memes import *
 from cogs.general import *
-from cogs.giveaway import *
 from cogs.help import *
 from cogs.ideas import *
 from cogs.iven import *
@@ -101,7 +100,6 @@ class AntBot(commands.Bot):
 			await self.add_cog(cog(self))
 		for view in views:
 			self.add_view(view())
-		self.add_view(JudgeGA(self))
 		await self.tree.sync()
 		HelpCog = self.get_cog("HelpCommand")
 		HelpCog.all_features.update({command.name: command.aliases for command in sorted(self.commands, key=lambda cmd: cmd.name)})
@@ -115,11 +113,6 @@ class AntBot(commands.Bot):
 		except:
 			logger.warn("pfp ratelimit")
 
-	async def getfetch_user(self, id: int):
-		return self.get_user(id) or await self.fetch_user(id)
-
-	async def getfetch_member(self, id: int, guild: discord.Guild):
-		return guild.get_member(id) or await guild.fetch_member(id)
 
 intents = discord.Intents.all()
 bot = AntBot(command_prefix="!", intents=intents)

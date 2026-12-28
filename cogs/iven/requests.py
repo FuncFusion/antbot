@@ -142,7 +142,7 @@ class IvenRequestForm(ui.Modal):
 	)
 
 	async def on_submit(self, ctx: discord.Interaction):
-		generals_channel = await ctx.guild.fetch_channel(IVEN_GENERALS_CHANNEL_ID)
+		generals_channel = await ctx.guild.getfetch_channel(IVEN_GENERALS_CHANNEL_ID)
 		await generals_channel.send(
 			view=IvenDossier(ctx.user.mention, ctx.user.display_avatar.url, self.children[0].value, self.children[1].value),
 			allowed_mentions=no_ping
@@ -212,7 +212,7 @@ class _DossierCuntainer(ui.Container):
 async def read_dossier_data(ctx: discord.Interaction) -> tuple[str, discord.Member]:
 	dossier_text = ctx.message.components[0].children[0].children[0].content
 	user_id = dossier_text.split("@")[1].split(">")[0]
-	user = await ctx.client.getfetch_member(user_id, ctx.guild)
+	user = await ctx.guild.getfetch_member(user_id)
 	return dossier_text, user
 
 

@@ -7,13 +7,12 @@ from discord.ui.text_display import TextDisplay
 from discord.utils import MISSING
 
 from datetime import datetime, timedelta, timezone
-from pymongo.mongo_client import MongoClient
 
 from settings import LOGS_CHANNEL_ID, DMS_LOGS_GUILD_ID, GUILD, CREATE_VC_CHANNEL_ID, MONGO_URI
-from utils import LazyLayout, Emojis, no_ping, no_color, fake_send, DB
+from utils import LazyLayout, Emojis, no_ping, no_color, fake_send, DB, mongo_client
 from cogs.mod.punishments import recent_bans
 
-command_statistics = MongoClient(MONGO_URI).antbot.command_statistics
+command_statistics = mongo_client.command_statistics
 
 
 class Logs(commands.Cog, name="no_help_logs"):
@@ -29,7 +28,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 			embed.add_field(name="После", value=after.display_name)
 			embed.add_field(name="Участник", value=after.mention, inline=False)
 			#
-			log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
+			log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
 			await log_channel.send(embed=embed)
 
 	@commands.Cog.listener(name="on_voice_state_update")
@@ -62,7 +61,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 			embed.add_field(name="После", value=after.content[:1021] + ("..." if len(after.content) >= 1024 else ""),
 				inline=False)
 			#
-			log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
+			log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
 			await log_channel.send(embed=embed, view=JumpMessage(after.jump_url))
 
 
@@ -93,7 +92,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 			embed.add_field(name="Канал", value=msg.channel.jump_url)
 			embed.add_field(name="Содержимое", value=msg.content[:1021] + ("..." if len(msg.content) >= 1024 else ""), inline=False)
 			#
-			log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
+			log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
 			await log_channel.send(embed=embed, files=files)
 
 
@@ -119,7 +118,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 				accessory=ui.Thumbnail(media=member.display_avatar.url)
 			)
 		)
-		log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
+		log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
 		await log_channel.send(view=ban_layout, allowed_mentions=no_ping)
 		recent_bans.pop(member.id, None)
 
@@ -129,7 +128,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 		channel = msg.channel
 		if isinstance(channel, discord.DMChannel):
 			if not channel.recipient:
-				channel = await self.bot.fetch_channel(msg.channel.id)
+				channel = await self.bot.getfetch_channel(msg.channel.id)
 			dm_author_id = channel.recipient.id
 			dm_log_channel = await DB.DMs.get_channel(dm_author_id, self.bot)
 			await fake_send(msg.author, dm_log_channel, msg.content, msg.attachments, msg.embeds)
@@ -137,7 +136,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 	@commands.Cog.listener(name="on_message")
 	async def send2dms(self, msg):
 		if msg.guild != None and msg.guild.id == DMS_LOGS_GUILD_ID and not msg.author.bot:
-			target_user = await self.bot.fetch_user(int(msg.channel.topic))
+			target_user = await self.bot.getfetch_user(int(msg.channel.topic))
 			if msg.attachments != None:
 				files = []
 				for attachment in msg.attachments:
@@ -149,7 +148,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 	#commands usage
 	@commands.Cog.listener(name="on_command")
 	async def command_used(self, ctx):
-		command_statistics.update_one({"_id": ctx.command.name}, {"$inc": {"uses": 1}}, upsert=True)
+		await command_statistics.update_one({"_id": ctx.command.name}, {"$inc": {"uses": 1}}, upsert=True)
 
 
 

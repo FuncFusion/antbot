@@ -1,13 +1,11 @@
 import discord
 from discord.ext import commands
 
-from pymongo.mongo_client import MongoClient
-
 from settings import HELP_FORUM_ID, CREATIONS_FORUM_ID, LOOK_FOR_CHANNEL_ID, MONGO_URI
-from utils import Emojis, no_ping, get_help_thread_author
+from utils import Emojis, no_ping, get_help_thread_author, mongo_client
 
 pin_aliases = ["пин", "закреп", "закрепи", "закрепить", "закрепите", ":pushpin:", "pushpin", "📌", "📍", "<:pushpin:1270666437496799254>"]
-db = MongoClient(MONGO_URI).antbot.look_for
+db = mongo_client.look_for
 
 class Pin(commands.Cog):
 	def __init__(self, bot):
@@ -24,7 +22,7 @@ class Pin(commands.Cog):
 			if chnl.parent_id == HELP_FORUM_ID:
 				post_author_id = (await get_help_thread_author(msg)).id
 			elif chnl.parent_id == LOOK_FOR_CHANNEL_ID:
-				lookfor_post = db.find_one({"_id": chnl.id})
+				lookfor_post = await db.find_one({"_id": chnl.id})
 				if lookfor_post: post_author_id = lookfor_post["author_id"]
 			else:
 				init_message  = await chnl.fetch_message(reaction.channel_id)
