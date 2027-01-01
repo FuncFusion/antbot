@@ -74,7 +74,7 @@ class FileCommand(commands.Cog):
 				except:pass
 
 	async def update_versions_hashes(self, newer_version=None):
-		versions_hashes = db.find_one({"_id": "versions_hashes"})
+		versions_hashes = await db.find_one({"_id": "versions_hashes"})
 		if versions_hashes:
 			versions_hashes = versions_hashes["_"]
 		else:

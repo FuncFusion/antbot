@@ -4,7 +4,7 @@ from re import split, DOTALL
 async def get_msg_by_id_arg(self, ctx, bot, arg:str):
 	try:
 		id = (arg.split("/")[-2:])
-		if len(id) == 2 or (len(id:=id[0].split("-")) == 2): 
+		if len(id) == 2 or (len(id:=id[0].split("-")) == 2):
 			chnl = bot.get_channel(int(id[0]))
 			msg = await chnl.fetch_message(int(id[1]))
 		else:
@@ -84,10 +84,10 @@ class Emojis:
 	banner_pattern = "<:banner_pattern_folder:1480216943951872212>"
 	chat_type = "<:chat_type_folder:1480216983139258490>"
 	damage_type = "<:damage_type_folder:1480216998209130516>"
-	dimension = "<:dimension_folder:1480217014638477485>"     
+	dimension = "<:dimension_folder:1480217014638477485>"
 	dimension_type = "<:dimension_type_folder:1480217019230978058>"
 	enchantment = "<:enchantment_folder:1480217026466283752>"
-	function = "<:function_folder:1480226420838895626>"     
+	function = "<:function_folder:1480226420838895626>"
 	item_modifier = "<:item_modifier_folder:1480226600548307149>"
 	instrument = "<:instrument_folder:1480226596584427610>"
 	jukebox_song_folder = "<:jukebox_song_folder:1480227036994867323>"
@@ -134,6 +134,7 @@ class Emojis:
 	predicate_file = "<:predicate_file:1480233852579348622>"
 	recipe_file = "<:recipe_file:1480233964533711080>"
 	tags_file = "<:tags_file:1480234259187761302>"
+	timeline_file = "<:timeline_file:1486327351955689592>"
 	trial_spawner_file = "<:trial_spawner_file:1480242855783039216>"
 	trim_material_file = "<:trim_material_file:1480244916721291547>"
 	trim_pattern_file = "<:trim_pattern_file:1480244920580309162>"

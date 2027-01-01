@@ -67,7 +67,7 @@ class LookForView(discord.ui.View):
 	@discord.ui.button(label="Пингануть участников", emoji=Emojis.users, custom_id="look-for:ping-all")
 	async def ping_all(self, ctx: discord.Interaction, button: discord.ui.Button):
 		joined_users = ctx.message.embeds[0].fields[1].value.replace("\n", " ")
-		if ctx.user.id == await db.find_one({"_id": ctx.message.id})["author_id"]:
+		if ctx.user.id == (await db.find_one({"_id": ctx.message.id}))["author_id"]:
 			if "<@" in joined_users:
 				await ctx.message.thread.send(f"{joined_users}, вас зовёт {ctx.user.mention}!")
 				await ctx.response.send_message("Участники пингануты", ephemeral=True)

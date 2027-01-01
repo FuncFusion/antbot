@@ -21,13 +21,13 @@ measure_multipliers = {
     "year": 31536000
 }
 
-time_re = compile(r'([0-9]+)\s*([a-я]+)')
+time_re = compile(r'([0-9]+\.?[0-9]*?)\s*([a-я]+)')
 
 def get_secs(time):
     times = findall(time_re, time)
     secs = 0
     for num, measure in times:
         try:
-            secs += int(num) * measure_multipliers[validate(measure, measure_aliases)]
+            secs += float(num) * measure_multipliers[validate(measure, measure_aliases)]
         except:pass
-    return secs
+    return int(secs)

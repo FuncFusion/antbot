@@ -39,7 +39,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 		help="")
 	@commands.has_permissions(ban_members=True)
 	@app_commands.default_permissions(ban_members=True)
-	async def ban(self, ctx: commands.Context, user: discord.Member, reason: str=None):
+	async def ban(self, ctx: commands.Context, user: discord.Member, *, reason: str|None=None):
 		reason = reason if reason else generate_stupid_reason()
 		await user.ban(reason=reason)
 		recent_bans[user.id] = ctx.author.id
@@ -75,7 +75,7 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 		help="")
 	@commands.has_permissions(ban_members=True)
 	@app_commands.default_permissions(ban_members=True)
-	async def unban(self, ctx, user: Union[discord.Member, discord.User]):
+	async def unban(self, ctx, user: discord.Member | discord.User):
 		await ctx.guild.unban(user)
 		await ctx.reply(
 			view=LazyLayout(
@@ -107,11 +107,13 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 		help="")
 	@commands.has_permissions(moderate_members=True)
 	@app_commands.default_permissions(moderate_members=True)
-	async def mute(self, ctx, user: discord.Member, term: str, *, reason: str=None):
+	async def mute(self, ctx: commands.Context, user: discord.Member, term: str, *, reason: str|None=None):
 		final_term = min(get_secs(term), 2419200)
 		reason = reason if reason != None else generate_stupid_reason()
+		if user.top_role >= ctx.author.top_role:
+			Exception("not enough permissions")
 		await user.timeout(timedelta(seconds=final_term), reason=reason)
-		#
+
 		await ctx.reply(
 			view=LazyLayout(
 				ui.Section(
@@ -122,7 +124,8 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 					accessory=ui.Thumbnail(user.display_avatar.url)
 				)
 			),
-			allowed_mentions=no_ping
+			allowed_mentions=no_ping,
+			ephemeral=True
 		)
 	@mute.error
 	async def mute_error(self, ctx, error):
@@ -152,14 +155,14 @@ class PunishmentCommands(commands.Cog, name="Модерация"):
 				"msg": "Э, не туда воюешь"
 			},
 			{
-				"exception": commands.MissingPermissions,
+				"contains": "not enough permissions",
 				"msg": "Недостаточно прав"
 			}
 		])
 
 	@commands.hybrid_command(
 		aliases=["гтьгеу", "анмут", "размут", "открыть-рот"],
-		descripion="**Модератроская команда.** Снимает мут с указанного пользователя",
+		description="**Модератроская команда.** Снимает мут с указанного пользователя",
 		usage="`/unmute <пользователь>`",
 		help=""
 	)

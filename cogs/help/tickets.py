@@ -13,11 +13,11 @@ class Tickets(commands.Cog):
     @commands.command(name="tickets_init")
     async def tickets_init(self, ctx: commands.Context):
         await ctx.send(view=CreateTicketMessage())
-    
+
 
     async def create_ticket(ctx: discord.Interaction, data: dict):
         ticket_message = f"{ctx.user.mention}\n"
-        
+
         # Filling out
         ticket_message += f"## {Emojis.worldgen_file} Версия майнкрафта\n`{data.get('mc_version')}`\n"
         ticket_message += f"## {Emojis.jar} Моды\n`{data.get('mod_list')}`\n"
@@ -27,8 +27,8 @@ class Tickets(commands.Cog):
 
         help_forum = await ctx.guild.fetch_channel(HELP_FORUM_ID)
         msg = await fake_send(
-            ctx.user, 
-            help_forum, 
+            ctx.user,
+            help_forum,
             view=LazyLayout(ui.TextDisplay(ticket_message), container=False),
             thread_name=data.get("thread_name"),
             allowed_mentions=discord.AllowedMentions(everyone=False, users=True, roles=False)
@@ -39,7 +39,7 @@ class Tickets(commands.Cog):
 class SearchFirstCheck(ui.LayoutView):
     def __init__(self):
         super().__init__(timeout=None)
-    
+
     q = ui.TextDisplay(
         f"## {Emojis.question_mark} Потратили ли вы хотя бы "
         f"3 минуты на поиск похожих проблем в <#{HELP_FORUM_ID}>?"
@@ -49,7 +49,7 @@ class SearchFirstCheck(ui.LayoutView):
     @ar.button(label="Да", emoji=Emojis.check, custom_id="tickets:search_first_check:yes")
     async def yes(self, ctx: discord.Interaction, _):
         await ctx.response.send_modal(TicketModal())
-    
+
     @ar.button(label="Нет", emoji=Emojis.cross, custom_id="tickets:search_first_check:no")
     async def no(self, ctx: discord.Interaction, _):
         await ctx.response.send_message(
@@ -63,7 +63,7 @@ class SearchFirstCheck(ui.LayoutView):
 class CreateTicketMessage(ui.LayoutView):
     def __init__(self):
         super().__init__(timeout=None)
-    
+
     class Cuntainer(ui.Container):
         textie = ui.TextDisplay(
             f"# {Emojis.pin} Добро пожаловать в помощь!\n"
@@ -77,7 +77,7 @@ class CreateTicketMessage(ui.LayoutView):
         )
         sep = ui.Separator()
         ar = ui.ActionRow()
-    
+
         @ar.button(label="Создать тикет", emoji=Emojis.tags_file, custom_id="tickets:create_button")
         async def create_ticket(self, ctx: discord.Interaction, _):
             await ctx.response.send_message(view=SearchFirstCheck(), ephemeral=True)
@@ -88,7 +88,7 @@ class CreateTicketMessage(ui.LayoutView):
 class TicketModal(ui.Modal):
     def __init__(self):
         super().__init__(title="Создание тикета", timeout=None, custom_id="tickets:create_ticket")
-    
+
     thread_name = ui.TextInput(
         label="Название ветки",
         placeholder="Суть проблемы в одном предложении",
@@ -126,7 +126,7 @@ class TicketModal(ui.Modal):
     async def on_submit(self, ctx: discord.Interaction):
         input_names = ("thread_name", "end_goal",
             "mc_version", "mod_list", "description")
-        
-        await ctx.response.send_message(f"{Emojis.check} Пост был успешно создан в <#{HELP_FORUM_ID}>", ephemeral=True)
-        await Tickets.create_ticket(ctx, {name:child.value for name, child in zip(input_names, self.children)})
 
+        await ctx.response.defer()
+        await Tickets.create_ticket(ctx, {name:child.value for name, child in zip(input_names, self.children)})
+        await ctx.followup.send(f"{Emojis.check} Пост был успешно создан в <#{HELP_FORUM_ID}>", ephemeral=True)

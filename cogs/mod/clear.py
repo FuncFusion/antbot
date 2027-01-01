@@ -18,14 +18,17 @@ class ClearCommand(commands.Cog):
 	@app_commands.default_permissions(manage_messages=True)
 	@app_commands.describe(count="Количество сообщений, которое будет удалено", channel="Канал, в котором будут удалены сообщения")
 
-	async def clear(self, ctx, count: int, channel: discord.TextChannel=None):
+	async def clear(self, ctx: commands.Context, count: int, channel: discord.TextChannel=None):
 		channel = channel if channel != None else ctx.channel
 		if count < 1:
 			raise Exception("count")
 		if ctx.interaction:
+			await ctx.defer()
+		else:
 			await ctx.message.delete()
 		await channel.purge(limit=count)
-		await ctx.send(f"{Emojis.check} Удалено {count} сообщения", delete_after=8, ephemeral=True)
+		if ctx.interaction:
+			await ctx.interaction.followup.send(f"{Emojis.check} Удалено {count} сообщения", ephemeral=True)
 
 	@clear.error
 	async def clear_error(self, ctx, error):
@@ -36,10 +39,6 @@ class ClearCommand(commands.Cog):
 			},
 			{
 				"exception": commands.MissingRequiredArgument,
-				"msg": "Пожалуйста, укажите количество сообщений которое будет удалено"
-			},
-			{
-				"exception": commands.MissingPermissions,
-				"msg": "Недостаточно прав"
+				"msg": "Укажите количество сообщений которое будет удалено"
 			}
 		])

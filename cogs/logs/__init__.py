@@ -1,5 +1,3 @@
-from posix import access
-
 import discord
 from discord.ext import commands
 from discord import ui
@@ -17,7 +15,8 @@ command_statistics = mongo_client.command_statistics
 
 class Logs(commands.Cog, name="no_help_logs"):
 	def __init__(self, bot):
-		self.bot = bot
+		self.bot: commands.Bot = bot
+		self.del_log_counts: dict[int,int] = {}
 
 	@commands.Cog.listener(name="on_member_update")
 	async def nick_changed(self, before, after):
@@ -43,7 +42,7 @@ class Logs(commands.Cog, name="no_help_logs"):
 				embed.set_author(name=member.name, icon_url=member.display_avatar.url)
 				embed.add_field(name="Канал", value=f"{before.channel.name} ({before.channel.mention})")
 			else:return
-			#
+
 			log_channel = await self.bot.fetch_channel(LOGS_CHANNEL_ID)
 			await log_channel.send(embed=embed)
 
@@ -60,40 +59,73 @@ class Logs(commands.Cog, name="no_help_logs"):
 				inline=False)
 			embed.add_field(name="После", value=after.content[:1021] + ("..." if len(after.content) >= 1024 else ""),
 				inline=False)
-			#
+
 			log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
 			await log_channel.send(embed=embed, view=JumpMessage(after.jump_url))
 
+	async def log_msg_deletion(self, msg: discord.Message):
+		if msg.author.id == self.bot.user.id or isinstance(msg.channel, discord.DMChannel):
+			return
+		# Getting files from message
+		missed_attachments = 0
+		if msg.attachments != None:
+			files = []
+			for attachment in msg.attachments:
+				try:
+					files.append(await attachment.to_file(use_cached=True))
+				except:
+					missed_attachments += 1
+		else:
+			files = MISSING
+		# Deleter
+		now = datetime.now(timezone.utc)
+		deleter = "Неизвестный"
+		async for entry in msg.guild.audit_logs(limit=5, action=discord.AuditLogAction.message_delete):
+			if (
+				entry.target and
+				entry.target.id == msg.author.id and
+				entry.extra and
+				entry.extra.channel.id == msg.channel.id
+			):
+				curr_count = entry.extra.count
+				last_count = self.del_log_counts.get(entry.id)
+				is_new = last_count is None and (now - entry.created_at) <= timedelta(seconds=5)
+				is_incremented = last_count is not None and curr_count > last_count
+				if is_new or is_incremented:
+					self.del_log_counts[entry.id] = curr_count
+					if entry.user:
+						deleter = entry.user.mention
+					break
+				elif last_count is None:
+					self.del_log_counts[entry.id] = curr_count
+		if len(self.del_log_counts) > 100:
+					oldest_key = next(iter(self.del_log_counts))
+					del self.del_log_counts[oldest_key]
+		# Build ebmed
+		embed = discord.Embed(title=f"{Emojis.deleted_msg} Сообщение удалено", color=no_color)
+		embed.set_author(icon_url=msg.author.display_avatar.url, name=msg.author.name)
+		embed.add_field(name="Автор", value=msg.author.mention)
+		embed.add_field(name="Удалитель", value=deleter)
+		embed.add_field(name="Канал", value=msg.channel.jump_url)
+		if missed_attachments:
+			embed.add_field(name="Удаленных файлов", value=str(missed_attachments))
+		if msg.content:
+			embed.add_field(name="Содержимое", value=msg.content, inline=False)
+
+		log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
+		await log_channel.send(embed=embed, files=files)
+
+	@commands.Cog.listener(name="on_bulk_message_delete")
+	async def purge(self, msgs: list[discord.Message]):
+		if msgs[0].guild and msgs[0].guild.id != GUILD:return
+		for msg in msgs:
+			await self.log_msg_deletion(msg)
+
 
 	@commands.Cog.listener(name="on_message_delete")
-	async def deleted(self, msg):
-		if msg.guild.id != GUILD:return
-		if msg.author.id != self.bot.user.id and not isinstance(msg.channel, discord.DMChannel):
-			# Getting files from message
-			if msg.attachments != None:
-				files = []
-				for attachment in msg.attachments:
-					files.append(await attachment.to_file())
-			else:
-				files = MISSING
-			# Deleter
-			now = datetime.now(timezone.utc)
-			deleter = msg.author.mention
-			guild = await self.bot.fetch_guild(GUILD)
-			async for entry in guild.audit_logs(limit=5):
-				if entry.action == discord.AuditLogAction.message_delete and entry.target.id == msg.author.id and\
-				abs(now - entry.created_at) <= timedelta(seconds=1):
-					deleter = entry.user.mention
-			# Build ebmed
-			embed = discord.Embed(title=f"{Emojis.deleted_msg} Сообщение удалено", color=no_color)
-			embed.set_author(icon_url=msg.author.display_avatar.url, name=msg.author.name)
-			embed.add_field(name="Автор", value=msg.author.mention)
-			embed.add_field(name="Удалитель", value=deleter)
-			embed.add_field(name="Канал", value=msg.channel.jump_url)
-			embed.add_field(name="Содержимое", value=msg.content[:1021] + ("..." if len(msg.content) >= 1024 else ""), inline=False)
-			#
-			log_channel = await self.bot.getfetch_channel(LOGS_CHANNEL_ID)
-			await log_channel.send(embed=embed, files=files)
+	async def deleted(self, msg: discord.Message):
+		if msg.guild and msg.guild.id != GUILD:return
+		await self.log_msg_deletion(msg)
 
 
 	@commands.Cog.listener("on_member_ban")

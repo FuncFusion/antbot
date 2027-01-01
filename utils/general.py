@@ -69,4 +69,4 @@ def is_moderator(user: discord.Member):
 
 async def get_help_thread_author(ctx: discord.Interaction | discord.Message):
 	starter_msg = await ctx.channel.fetch_message(ctx.channel.id)
-	return await ctx.guild.fetch_member(int(starter_msg.components[0].content.split(">")[0].split("@")[-1]))
+	return await ctx.guild.getfetch_member(int(starter_msg.components[0].content.split(">")[0].split("@")[-1]))

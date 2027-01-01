@@ -53,6 +53,9 @@ PATCHES: dict[type, str] = {
             return self.get_member(user_id) or await self.fetch_member(user_id)
     """,
     discord.Client: """
+        async def getfetch_guild(self, id: int, /):
+            return self.get_guild(id) or await self.fetch_guild(id)
+
         async def getfetch_channel(self, id: int, /):
             return self.get_channel(id) or await self.fetch_channel(id)
 

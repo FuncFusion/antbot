@@ -1,5 +1,5 @@
 import discord
-from discord import ui
+from discord import app_commands, ui
 from discord.ext import commands
 from discord.utils import MISSING
 
@@ -13,11 +13,13 @@ from settings import (
 )
 from utils import Emojis, no_ping, handle_errors
 
-
 general_role = None
 participant_role = None
 pending_role = None
 rejected_role = None
+
+def is_general(ctx: discord.Interaction):
+	return isinstance(ctx.user, discord.Member) and ctx.user.get_role(IVEN_GENERAL_ROLE)
 
 
 class IvenRequests(commands.Cog):
@@ -47,6 +49,7 @@ class IvenRequests(commands.Cog):
 		usage="`/iven-ban <участник>`",
 		help=""
 	)
+	@app_commands.check(is_general)
 	async def iven_ban(self, ctx: commands.Context, user: discord.Member):
 		if user.get_role(IVEN_GENERAL_ROLE) != None:
 			raise Exception("user is general")
@@ -62,6 +65,14 @@ class IvenRequests(commands.Cog):
 	@iven_ban.error
 	async def iven_ban_error(self, ctx, error):
 		await handle_errors(ctx, error, [
+			{
+				"exception": commands.CheckFailure,
+				"msg": "Недостаточно прав"
+			},
+			{
+				"exception": commands.MissingAnyRole,
+				"msg": "Недостаточно прав"
+			},
 			{
 				"contains": "already rejected",
 				"msg": "Участник уже забанен"
@@ -80,6 +91,7 @@ class IvenRequests(commands.Cog):
 		uasge="`/iven-unban <участник>`",
 		help=""
 	)
+	@app_commands.check(is_general)
 	async def iven_unban(self, ctx: commands.Context, user: discord.Member):
 		if user.get_role(IVEN_REJECTED_ROLE) == None:
 			raise Exception("not banned")
@@ -89,6 +101,14 @@ class IvenRequests(commands.Cog):
 	@iven_unban.error
 	async def iven_unban_error(self, ctx, error):
 		await handle_errors(ctx, error, [
+			{
+				"exception": commands.CheckFailure,
+				"msg": "Недостаточно прав"
+			},
+			{
+				"exception": commands.MissingAnyRole,
+				"msg": "Недостаточно прав"
+			},
 			{
 				"contains": "not banned",
 				"msg": "Участник не забанен на ивне"

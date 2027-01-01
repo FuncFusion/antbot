@@ -20,7 +20,11 @@ class Pin(commands.Cog):
 
 			post_author_id = None
 			if chnl.parent_id == HELP_FORUM_ID:
-				post_author_id = (await get_help_thread_author(msg)).id
+				supposed_author = await get_help_thread_author(msg)
+				if supposed_author:
+					post_author_id = supposed_author.id
+				else:
+					post_author_id = chnl.owner_id
 			elif chnl.parent_id == LOOK_FOR_CHANNEL_ID:
 				lookfor_post = await db.find_one({"_id": chnl.id})
 				if lookfor_post: post_author_id = lookfor_post["author_id"]
